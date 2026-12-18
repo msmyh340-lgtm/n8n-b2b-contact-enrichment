@@ -1,0 +1,295 @@
+{
+  "name": "B2B Website Contact Enrichment (Google Sheets + Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Step 1: Connect Google Sheets\n1. Create a Google Sheet with a tab named **Companies** and a `domain` column (e.g. `apify.com`, `hetzner.com`, `plausible.io`, `buttondown.com`).\n2. Select your Google Sheets credential in both **Read Company Domains** and **Write Enriched Contacts** nodes.\n3. Replace `YOUR_GOOGLE_SHEET_ID` with your spreadsheet ID from the URL.",
+        "height": 220,
+        "width": 360,
+        "color": 4
+      },
+      "id": "sticky-step-1",
+      "name": "Sticky Note — Step 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [220, 40]
+    },
+    {
+      "parameters": {
+        "content": "## Step 2: Add Your Apify API Token\n1. Open **Enrich via Apify Contact Extractor**.\n2. Replace `YOUR_APIFY_TOKEN` in the `token` query parameter (or switch Authentication to Header Auth with `Authorization: Bearer <token>`).\n3. This n8n template is free; running the Actor uses your own Apify account at its published pricing (`$0.005` per Actor run + `$0.0035` per qualifying record; `$0` result charges for failed/empty domains). Each batch of up to 100 unique domains triggers 1 Actor run.\nActor: https://apify.com/mod_anaconda/business-website-contact-extractor",
+        "height": 240,
+        "width": 420,
+        "color": 5
+      },
+      "id": "sticky-step-2",
+      "name": "Sticky Note — Step 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [600, 30]
+    },
+    {
+      "parameters": {
+        "content": "## Step 3: Run & Review Output\n1. Click **Execute Workflow** to test manually (or enable **Daily Schedule Trigger** for recurring runs).\n2. Rows with existing `extracted_at`, `primary_email`, `primary_phone`, or `postal_address` are skipped on re-runs.\n3. Results are matched back to exact sheet rows by `row_number` using `update` (never appends duplicates, never erases existing cells, and leaves domains with no result untouched).",
+        "height": 230,
+        "width": 400,
+        "color": 6
+      },
+      "id": "sticky-step-3",
+      "name": "Sticky Note — Step 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1050, 35]
+    },
+    {
+      "parameters": {},
+      "id": "node-manual-trigger",
+      "name": "Run Enrichment Now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [40, 360]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-trigger",
+      "name": "Daily Schedule Trigger (Optional)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [40, 540],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Companies",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "node-sheets-read",
+      "name": "Read Company Domains",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [280, 360],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Deduplicate unenriched domains and chunk into batches of up to 100 (1 Apify Actor run per batch)\nconst BATCH_SIZE = 100;\n\nfunction normalizeHostKey(raw) {\n  const s = String(raw || '').trim();\n  if (!s) return '';\n  try {\n    const withProto = /^https?:\\/\\//i.test(s) ? s : `https://${s}`;\n    const u = new URL(withProto);\n    return u.hostname.toLowerCase().replace(/\\.$/, '').replace(/^www\\./, '');\n  } catch {\n    return s.toLowerCase().replace(/^https?:\\/\\//i, '').split(/[/?#]/)[0].replace(/\\.$/, '').replace(/^www\\./, '');\n  }\n}\n\nconst seen = new Set();\nconst domains = [];\n\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const rawDomain = String(row.domain || row.website || row.url || '').trim();\n  const alreadyEnriched = Boolean(\n    String(row.extracted_at || '').trim() ||\n    String(row.primary_email || '').trim() ||\n    String(row.primary_phone || '').trim() ||\n    String(row.postal_address || '').trim()\n  );\n  if (!rawDomain || alreadyEnriched) continue;\n\n  const key = normalizeHostKey(rawDomain);\n  if (!key || seen.has(key)) continue;\n  seen.add(key);\n  domains.push(rawDomain);\n}\n\nif (domains.length === 0) {\n  return [];\n}\n\nconst batches = [];\nfor (let i = 0; i < domains.length; i += BATCH_SIZE) {\n  const slice = domains.slice(i, i + BATCH_SIZE);\n  batches.push({\n    json: {\n      batchIndex: Math.floor(i / BATCH_SIZE) + 1,\n      count: slice.length,\n      websites: slice,\n    },\n  });\n}\n\nreturn batches;"
+      },
+      "id": "node-batch-domains",
+      "name": "Batch & Format Domains",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 360]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/mod_anaconda~business-website-contact-extractor/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "YOUR_APIFY_TOKEN"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ websites: $json.websites, maxDomains: 100, maxPagesPerDomain: 5, requestTimeoutSecs: 15, maxConcurrency: 5, includeBusinessEmails: true, includeBusinessPhones: true, includePostalAddress: true, includeSocialProfiles: true, includeDnsInfo: true, earlyStop: true }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "node-apify-http",
+      "name": "Enrich via Apify Contact Extractor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [780, 360]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Join out-of-order Apify results back to exact sheet rows by normalized domain key,\n// preserve existing non-empty cell values, and emit row_number updates only for matched rows.\nfunction normalizeHostKey(raw) {\n  const s = String(raw || '').trim();\n  if (!s) return '';\n  try {\n    const withProto = /^https?:\\/\\//i.test(s) ? s : `https://${s}`;\n    const u = new URL(withProto);\n    return u.hostname.toLowerCase().replace(/\\.$/, '').replace(/^www\\./, '');\n  } catch {\n    return s.toLowerCase().replace(/^https?:\\/\\//i, '').split(/[/?#]/)[0].replace(/\\.$/, '').replace(/^www\\./, '');\n  }\n}\n\nconst sheetItems = $('Read Company Domains').all();\nconst rowsByKey = new Map();\n\nfor (const item of sheetItems) {\n  const row = item.json || {};\n  const rawDomain = String(row.domain || row.website || row.url || '').trim();\n  const key = normalizeHostKey(rawDomain);\n  if (!key || row.row_number === undefined || row.row_number === null) continue;\n  if (!rowsByKey.has(key)) rowsByKey.set(key, []);\n  rowsByKey.get(key).push(row);\n}\n\nconst rawResults = [];\nfor (const item of $input.all()) {\n  if (Array.isArray(item.json)) {\n    rawResults.push(...item.json);\n  } else if (item.json && typeof item.json === 'object') {\n    rawResults.push(item.json);\n  }\n}\n\nconst updatedRowNumbers = new Set();\nconst updates = [];\n\nfor (const r of rawResults) {\n  if (!r || (!r.domain && !r.inputWebsite && !Array.isArray(r.inputWebsites))) continue;\n\n  const candidateKeys = new Set();\n  if (r.domain) candidateKeys.add(normalizeHostKey(r.domain));\n  if (r.canonicalWebsite) candidateKeys.add(normalizeHostKey(r.canonicalWebsite));\n  if (r.inputWebsite) candidateKeys.add(normalizeHostKey(r.inputWebsite));\n  if (Array.isArray(r.inputWebsites)) {\n    for (const w of r.inputWebsites) candidateKeys.add(normalizeHostKey(w));\n  }\n\n  const matchedRows = [];\n  for (const key of candidateKeys) {\n    if (!key) continue;\n    const list = rowsByKey.get(key);\n    if (list) matchedRows.push(...list);\n  }\n\n  const linkedin =\n    r.officialSocialProfiles && Array.isArray(r.officialSocialProfiles.linkedin)\n      ? r.officialSocialProfiles.linkedin[0] || ''\n      : '';\n  const firstSourceUrl =\n    Array.isArray(r.sourceEvidence) && r.sourceEvidence.length > 0\n      ? r.sourceEvidence[0].sourceUrl || ''\n      : r.canonicalWebsite || '';\n  const allEmails = Array.isArray(r.businessEmails) ? r.businessEmails.join(', ') : '';\n  const postalFormatted = r.postalAddress && r.postalAddress.formatted ? r.postalAddress.formatted : '';\n  const mxStr = r.dnsInfo && typeof r.dnsInfo.mxExists === 'boolean' ? String(r.dnsInfo.mxExists) : '';\n  const mailProvider = r.dnsInfo && r.dnsInfo.mailProviderHint ? r.dnsInfo.mailProviderHint : '';\n\n  for (const existing of matchedRows) {\n    if (updatedRowNumbers.has(existing.row_number)) continue;\n    updatedRowNumbers.add(existing.row_number);\n\n    const keepOrFill = (extracted, current) => {\n      const cur = current !== undefined && current !== null ? String(current).trim() : '';\n      const ext = extracted !== undefined && extracted !== null ? String(extracted).trim() : '';\n      return cur || ext;\n    };\n\n    updates.push({\n      json: {\n        row_number: existing.row_number,\n        domain: existing.domain,\n        organization_name: keepOrFill(r.organizationName, existing.organization_name),\n        primary_email: keepOrFill(r.primaryBusinessEmail, existing.primary_email),\n        all_emails: keepOrFill(allEmails, existing.all_emails),\n        primary_phone: keepOrFill(r.primaryBusinessPhone, existing.primary_phone),\n        postal_address: keepOrFill(postalFormatted, existing.postal_address),\n        linkedin_url: keepOrFill(linkedin, existing.linkedin_url),\n        mx_exists: keepOrFill(mxStr, existing.mx_exists),\n        mail_provider: keepOrFill(mailProvider, existing.mail_provider),\n        source_url: keepOrFill(firstSourceUrl, existing.source_url),\n        extracted_at: r.extractedAt || new Date().toISOString(),\n      },\n    });\n  }\n}\n\nupdates.sort((a, b) => Number(a.json.row_number) - Number(b.json.row_number));\nreturn updates;"
+      },
+      "id": "node-map-contacts",
+      "name": "Map Extracted Contacts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1040, 360]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Companies",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "domain": "={{ $json.domain }}",
+            "organization_name": "={{ $json.organization_name }}",
+            "primary_email": "={{ $json.primary_email }}",
+            "all_emails": "={{ $json.all_emails }}",
+            "primary_phone": "={{ $json.primary_phone }}",
+            "postal_address": "={{ $json.postal_address }}",
+            "linkedin_url": "={{ $json.linkedin_url }}",
+            "mx_exists": "={{ $json.mx_exists }}",
+            "mail_provider": "={{ $json.mail_provider }}",
+            "source_url": "={{ $json.source_url }}",
+            "extracted_at": "={{ $json.extracted_at }}"
+          },
+          "matchingColumns": ["row_number"],
+          "schema": [
+            { "id": "row_number", "displayName": "row_number", "required": true, "defaultMatch": true, "display": true, "type": "number", "canBeUsedToMatch": true },
+            { "id": "domain", "displayName": "domain", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "organization_name", "displayName": "organization_name", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "primary_email", "displayName": "primary_email", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "all_emails", "displayName": "all_emails", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "primary_phone", "displayName": "primary_phone", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "postal_address", "displayName": "postal_address", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "linkedin_url", "displayName": "linkedin_url", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "mx_exists", "displayName": "mx_exists", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "mail_provider", "displayName": "mail_provider", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "source_url", "displayName": "source_url", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "extracted_at", "displayName": "extracted_at", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-sheets-write",
+      "name": "Write Enriched Contacts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1300, 360],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run Enrichment Now": {
+      "main": [
+        [
+          {
+            "node": "Read Company Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Schedule Trigger (Optional)": {
+      "main": [
+        [
+          {
+            "node": "Read Company Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Company Domains": {
+      "main": [
+        [
+          {
+            "node": "Batch & Format Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batch & Format Domains": {
+      "main": [
+        [
+          {
+            "node": "Enrich via Apify Contact Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich via Apify Contact Extractor": {
+      "main": [
+        [
+          {
+            "node": "Map Extracted Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Extracted Contacts": {
+      "main": [
+        [
+          {
+            "node": "Write Enriched Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    { "name": "B2B" },
+    { "name": "Lead Enrichment" },
+    { "name": "Google Sheets" },
+    { "name": "Apify" }
+  ]
+}
