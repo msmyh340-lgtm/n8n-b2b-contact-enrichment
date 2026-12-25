@@ -1,5 +1,9 @@
 # B2B Website Contact Enrichment for Google Sheets (n8n + Apify)
 
+**[Use this template on n8n](https://n8n.io/workflows/24767-extract-business-contact-details-from-website-lists-with-apify-and-google-sheets/)**
+
+> Official n8n library version uses two tabs (`Input Websites` and `Contact Extraction Report`) with `HTTP Header Auth` and a `maxTotalChargeUsd` spending cap; this repository hosts the single-tab (`Companies`) variant updated in place by `row_number`.
+
 A free, MIT-licensed **n8n workflow template** (100% built-in n8n nodes — works on n8n Cloud and self-hosted without community plugins) that reads company domains from Google Sheets, extracts **publicly published business contact details from company websites with source URLs** via [Business Website Contact Extractor on Apify](https://apify.com/mod_anaconda/business-website-contact-extractor), and updates matching rows in place by `row_number`.
 
 > **Pricing & Accounts:** This n8n template is **free**. Running the Apify Actor inside the HTTP Request node uses **your own Apify account** at the Actor's published Pay-Per-Event pricing (detailed below).
