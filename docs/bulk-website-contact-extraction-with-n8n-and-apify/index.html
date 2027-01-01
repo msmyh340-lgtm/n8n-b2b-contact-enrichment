@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bulk Website Contact Extraction with n8n and Apify (Architecture &amp; Cost Guide)</title>
+  <meta name="description" content="Production architecture for bulk website contact extraction with n8n and Apify: 100-domain sync batching, exact Actor run count, cost math, API payload, and template variants.">
+  <link rel="canonical" href="https://msmyh340-lgtm.github.io/n8n-b2b-contact-enrichment/bulk-website-contact-extraction-with-n8n-and-apify/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Bulk Website Contact Extraction with n8n and Apify (Architecture &amp; Cost Guide)">
+  <meta property="og:description" content="Scale B2B website contact extraction from 100 to 1,000+ domains with built-in n8n nodes and Apify's run-sync-get-dataset-items endpoint.">
+  <meta property="og:url" content="https://msmyh340-lgtm.github.io/n8n-b2b-contact-enrichment/bulk-website-contact-extraction-with-n8n-and-apify/">
+  <link rel="stylesheet" href="../styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Bulk Website Contact Extraction with n8n and Apify",
+    "description": "Technical architecture for enriching 100 to 1,000+ company websites using built-in n8n HTTP Request nodes and the Apify Business Website Contact Extractor Actor.",
+    "author": { "@type": "Organization", "name": "mod_anaconda" },
+    "mainEntityOfPage": "https://msmyh340-lgtm.github.io/n8n-b2b-contact-enrichment/bulk-website-contact-extraction-with-n8n-and-apify/"
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../">B2B Contact Enrichment Docs</a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="../">Overview</a>
+        <a href="../how-to-find-missing-business-emails-in-google-sheets/">Google Sheets Emails</a>
+        <a href="../how-to-enrich-google-maps-leads-with-business-contact-data/">Google Maps Leads</a>
+        <a href="./" aria-current="page">Bulk n8n + Apify</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../">Overview</a> / Bulk Website Contact Extraction with n8n and Apify
+    </nav>
+
+    <h1>Bulk Website Contact Extraction with n8n and Apify</h1>
+    <p class="lead">
+      When enriching 200 to 1,000+ company websites inside n8n, naive single-domain loops waste API start fees while oversized synchronous calls hit HTTP timeouts. This guide documents a reliable 100-domain batching architecture using only built-in n8n nodes and Apify's REST API.
+    </p>
+
+    <h2>The Operational Problem at Scale</h2>
+    <ul>
+      <li><strong>1 domain per Actor run is inefficient:</strong> Firing 1,000 separate Apify runs pays <code>1,000 × $0.005 = $5.00</code> in start fees alone before extracting a single record.</li>
+      <li><strong>1,000 domains in one synchronous HTTP call risks timeout:</strong> Apify's <code>run-sync-get-dataset-items</code> endpoint has a 300-second synchronous HTTP ceiling.</li>
+      <li><strong>Out-of-order responses break naive row mapping:</strong> Concurrent crawlers finish fast domains first and slow domains last, so returned dataset items rarely match input row order.</li>
+    </ul>
+
+    <h2>The Production Architecture (100-Domain Batches)</h2>
+    <ol>
+      <li><strong>Filter &amp; Deduplicate in n8n:</strong> Skip rows already containing <code>extracted_at</code>, <code>primary_email</code>, <code>primary_phone</code>, or <code>postal_address</code>, normalize hostnames, and slice unique domains into chunks of <code>BATCH_SIZE = 100</code>.</li>
+      <li><strong>One Synchronous Apify Call per Batch:</strong> POST each 100-domain chunk to <code>https://api.apify.com/v2/acts/mod_anaconda~business-website-contact-extractor/run-sync-get-dataset-items</code>. Each batch completes well inside the 300-second sync window while amortizing the <code>$0.005</code> run start fee across 100 domains.</li>
+      <li><strong>Order-Independent Join &amp; Update:</strong> Match returned records back to input rows by normalized hostname (<code>r.domain</code> and <code>r.inputWebsites</code>), preserving existing non-empty cells and writing updates cleanly without creating duplicate rows.</li>
+    </ol>
+
+    <h2>Direct API Request &amp; Response Example</h2>
+    <h3>Input Payload (<code>POST run-sync-get-dataset-items</code>)</h3>
+<pre><code>curl -X POST "https://api.apify.com/v2/acts/mod_anaconda~business-website-contact-extractor/run-sync-get-dataset-items" \
+  -H "Authorization: Bearer YOUR_APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "websites": ["apify.com", "hetzner.com", "plausible.io", "buttondown.com"],
+    "maxDomains": 100,
+    "maxPagesPerDomain": 5,
+    "requestTimeoutSecs": 15,
+    "maxConcurrency": 5,
+    "includeBusinessEmails": true,
+    "includeBusinessPhones": true,
+    "includePostalAddress": true,
+    "includeSocialProfiles": true,
+    "includeDnsInfo": true,
+    "earlyStop": true
+  }'</code></pre>
+
+    <h3>Sample JSON Output Item (From Verified Apify Cloud Run)</h3>
+<pre><code>{
+  "domain": "hetzner.com",
+  "canonicalWebsite": "https://www.hetzner.com",
+  "organizationName": "Hetzner",
+  "primaryBusinessEmail": "info@hetzner.com",
+  "businessEmails": ["info@hetzner.com"],
+  "primaryBusinessPhone": "+4998315050",
+  "businessPhones": ["+4998315050"],
+  "postalAddress": {
+    "formatted": "Industriestr. 25, Gunzenhausen, 91710, DE",
+    "country": "DE",
+    "sourceUrl": "https://www.hetzner.com/"
+  },
+  "officialSocialProfiles": {
+    "linkedin": ["https://www.linkedin.com/company/hetzner-online"],
+    "x": ["https://twitter.com/Hetzner_Online"]
+  },
+  "dnsInfo": {
+    "mxExists": true,
+    "mailProviderHint": "custom_or_other",
+    "lookupStatus": "ok",
+    "mailboxDeliverabilityChecked": false
+  },
+  "sourceEvidence": [
+    { "field": "businessEmail", "value": "info@hetzner.com", "sourceUrl": "https://www.hetzner.com/", "method": "json_ld" }
+  ],
+  "pagesFetched": 1
+}</code></pre>
+
+    <h2>Official n8n Template vs. GitHub Single-Tab Variant</h2>
+    <p>Both variants call the exact same Apify Actor and require zero community plugins, but they differ in sheet layout and spend-cap controls:</p>
+    <ul>
+      <li><strong>Official n8n Library Version (<a href="https://n8n.io/workflows/24767-extract-business-contact-details-from-website-lists-with-apify-and-google-sheets/?utm_source=github_pages&amp;utm_medium=organic_docs&amp;utm_campaign=apb_inb_001&amp;utm_content=bulk_variant_n8n" rel="noopener">Workflow #24767</a>):</strong> Uses <strong>two Google Sheets tabs</strong> (<code>Input Websites</code> and <code>Contact Extraction Report</code>), configures <code>HTTP Header Auth</code>, and passes an explicit <code>maxTotalChargeUsd</code> spending cap.</li>
+      <li><strong>GitHub Repository Variant (<a href="https://github.com/msmyh340-lgtm/n8n-b2b-contact-enrichment/blob/main/workflow.json" rel="noopener"><code>workflow.json</code></a>):</strong> Uses a <strong>single tab</strong> (<code>Companies</code>), chunks unenriched domains into batches of 100, and updates rows strictly in place via <code>operation: "update"</code> matched on <code>row_number</code>.</li>
+    </ul>
+
+    <h2>Exact Batch Run Count &amp; Cost Formula</h2>
+    <p>
+      The n8n templates are free (MIT licensed); Apify execution runs on your own Apify account at the Actor's published Pay-Per-Event rates (<code>$0.005</code> per Actor run start at 1024 MB + <code>$0.0035</code> per qualifying domain record):
+    </p>
+<pre><code>Apify Actor Runs = ceil(U / 100)
+Total Apify Cost = ceil(U / 100) * $0.005 + Q * $0.0035</code></pre>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Unique Unenriched Domains (<code>U</code>)</th>
+            <th>Actor Runs</th>
+            <th>Start Fees</th>
+            <th>Qualifying Records (<code>Q</code>)</th>
+            <th>Record Charges</th>
+            <th>Total Apify Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>100</td><td>1</td><td><code>$0.005</code></td><td>75</td><td><code>$0.2625</code></td><td><strong><code>$0.2675</code></strong></td></tr>
+          <tr><td>500</td><td>5</td><td><code>$0.025</code></td><td>370</td><td><code>$1.2950</code></td><td><strong><code>$1.3200</code></strong></td></tr>
+          <tr><td>1,000</td><td>10</td><td><code>$0.050</code></td><td>740</td><td><code>$2.5900</code></td><td><strong><code>$2.6400</code></strong></td></tr>
+          <tr><td>1,000</td><td>10</td><td><code>$0.050</code></td><td>1,000</td><td><code>$3.5000</code></td><td><strong><code>$3.5500</code></strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Reliability &amp; Technical Boundaries</h2>
+    <ul>
+      <li><strong>Memory &amp; Network Safety:</strong> Runs at <code>1024 MB</code> default memory (<code>minMemoryMbytes: 512</code>) with IPv4-enforced SSRF protection, 1.5–1.75 MB streaming response caps, non-HTML <code>Content-Type</code> aborts, and per-request <code>AbortController</code> timeouts.</li>
+      <li><strong>Static HTTP + JSON-LD Only:</strong> Does not launch headless browsers; client-side JS-only websites or <code>robots.txt</code>-disallowed sites return no result and incur <code>$0.00</code> in result charges.</li>
+      <li><strong>MX Check Only:</strong> <code>dnsInfo.mxExists</code> checks DNS MX records without SMTP probing (<code>mailboxDeliverabilityChecked: false</code>).</li>
+    </ul>
+
+    <div class="cta-box">
+      <h2>Deploy the Bulk Enrichment Pipeline</h2>
+      <p>Start with the official two-tab template on n8n.io or inspect the Apify Actor directly.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://apify.com/mod_anaconda/business-website-contact-extractor?utm_source=github_pages&amp;utm_medium=organic_docs&amp;utm_campaign=apb_inb_001&amp;utm_content=bulk_cta_actor" rel="noopener">Open Apify Actor</a>
+        <a class="btn btn-secondary" href="https://n8n.io/workflows/24767-extract-business-contact-details-from-website-lists-with-apify-and-google-sheets/?utm_source=github_pages&amp;utm_medium=organic_docs&amp;utm_campaign=apb_inb_001&amp;utm_content=bulk_cta_n8n" rel="noopener">Use Official Template on n8n</a>
+      </div>
+    </div>
+
+    <h2>Related Guides</h2>
+    <ul>
+      <li><a href="../how-to-find-missing-business-emails-in-google-sheets/">How to Find Missing Business Emails in Google Sheets</a></li>
+      <li><a href="../how-to-enrich-google-maps-leads-with-business-contact-data/">How to Enrich Google Maps Leads with Business Contact Data</a></li>
+      <li><a href="../">Back to Overview &amp; Template Variant Comparison</a></li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>MIT-licensed guide by <strong>mod_anaconda</strong>.</span>
+      <span><a href="../">Overview</a> &middot; <a href="https://github.com/msmyh340-lgtm/n8n-b2b-contact-enrichment" rel="noopener">GitHub Repo</a></span>
+    </div>
+  </footer>
+</body>
+</html>

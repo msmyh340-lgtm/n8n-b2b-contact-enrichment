@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How to Find Missing Business Emails in Google Sheets (n8n + Apify)</title>
+  <meta name="description" content="Step-by-step guide to filling missing business emails, phones, and addresses in Google Sheets from company domains using a free n8n workflow and Apify without duplicate rows.">
+  <link rel="canonical" href="https://msmyh340-lgtm.github.io/n8n-b2b-contact-enrichment/how-to-find-missing-business-emails-in-google-sheets/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="How to Find Missing Business Emails in Google Sheets (n8n + Apify)">
+  <meta property="og:description" content="Automatically populate missing organizational emails, business phones, and postal addresses in Google Sheets with source URL provenance and zero duplicate rows.">
+  <meta property="og:url" content="https://msmyh340-lgtm.github.io/n8n-b2b-contact-enrichment/how-to-find-missing-business-emails-in-google-sheets/">
+  <link rel="stylesheet" href="../styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to Find Missing Business Emails in Google Sheets",
+    "description": "Use a free n8n workflow and the Business Website Contact Extractor Apify Actor to fill missing publicly published organizational emails, phones, and postal addresses in Google Sheets.",
+    "totalTime": "PT5M",
+    "tool": [
+      { "@type": "HowToTool", "name": "Google Sheets" },
+      { "@type": "HowToTool", "name": "n8n (Cloud or Self-Hosted)" },
+      { "@type": "HowToTool", "name": "Apify Business Website Contact Extractor" }
+    ],
+    "step": [
+      { "@type": "HowToStep", "position": 1, "name": "Prepare your Google Sheet columns", "text": "Ensure your sheet contains a domain column (e.g. Companies tab for the single-tab GitHub variant, or Input Websites and Contact Extraction Report tabs for the official n8n library template)." },
+      { "@type": "HowToStep", "position": 2, "name": "Import the n8n workflow", "text": "Import the official n8n library template (#24767) or workflow.json from GitHub using built-in n8n nodes only." },
+      { "@type": "HowToStep", "position": 3, "name": "Connect Google Sheets and add your Apify token", "text": "Attach your Google Sheets OAuth2 credential and configure your Apify API token." },
+      { "@type": "HowToStep", "position": 4, "name": "Execute and review source-backed contact columns", "text": "Run the workflow to populate primary_email, all_emails, primary_phone, postal_address, mx_exists, and source_url without overwriting existing cells." }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../">B2B Contact Enrichment Docs</a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="../">Overview</a>
+        <a href="./" aria-current="page">Google Sheets Emails</a>
+        <a href="../how-to-enrich-google-maps-leads-with-business-contact-data/">Google Maps Leads</a>
+        <a href="../bulk-website-contact-extraction-with-n8n-and-apify/">Bulk n8n + Apify</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../">Overview</a> / How to Find Missing Business Emails in Google Sheets
+    </nav>
+
+    <h1>How to Find Missing Business Emails in Google Sheets</h1>
+    <p class="lead">
+      Sales ops teams, agencies, and procurement analysts frequently hold spreadsheets full of company websites with blank contact columns. This guide shows how to populate publicly published business emails, phones, and postal addresses directly into Google Sheets with <code>source_url</code> provenance — without appending duplicate rows or erasing existing cells.
+    </p>
+
+    <h2>The Business Problem</h2>
+    <p>
+      Exporting prospect or supplier lists from directories, trade-show CSVs, or internal CRMs leaves you with hundreds of URLs in inconsistent formats (<code>http://</code>, <code>www.</code>, uppercase domains, UTM query strings, and duplicate entries) and missing contact emails. Manually visiting each company's homepage, <code>/contact</code>, and <code>/imprint</code> pages takes hours, while ad-hoc spreadsheet scripts break on redirects, duplicate rows, or partial responses that accidentally wipe pre-existing phone numbers or notes.
+    </p>
+
+    <h2>The Practical Solution</h2>
+    <p>
+      Combine a <strong>free n8n workflow</strong> (using built-in nodes only — no community plugins) with <a href="https://apify.com/mod_anaconda/business-website-contact-extractor?utm_source=github_pages&amp;utm_medium=organic_docs&amp;utm_campaign=apb_inb_001&amp;utm_content=sheets_intro_actor" rel="noopener">Business Website Contact Extractor on Apify</a>. The Actor normalizes URLs, checks <code>robots.txt</code>, extracts publicly published organizational emails (<code>info@</code>, <code>contact@</code>, <code>sales@</code>, <code>support@</code>, <code>impressum@</code>), phones, postal addresses, and DNS MX records from static HTML and Schema.org JSON-LD, and returns one deduplicated JSON record per qualifying domain.
+    </p>
+
+    <div class="callout">
+      <strong>Choose the Right Sheet Variant Before Setup:</strong>
+      The <a href="https://n8n.io/workflows/24767-extract-business-contact-details-from-website-lists-with-apify-and-google-sheets/?utm_source=github_pages&amp;utm_medium=organic_docs&amp;utm_campaign=apb_inb_001&amp;utm_content=sheets_variant_n8n" rel="noopener">official n8n library template (#24767)</a> uses <strong>two tabs</strong> (<code>Input Websites</code> and <code>Contact Extraction Report</code>) with <code>HTTP Header Auth</code> and a <code>maxTotalChargeUsd</code> spending cap. The <a href="https://github.com/msmyh340-lgtm/n8n-b2b-contact-enrichment/blob/main/workflow.json" rel="noopener">GitHub repository variant</a> uses a <strong>single tab</strong> (<code>Companies</code>) and updates rows strictly in place by <code>row_number</code>.
+    </div>
+
+    <h2>Synthetic Input &amp; Output Example (Edge Cases Included)</h2>
+    <p>
+      The synthetic Google Sheet below demonstrates how the single-tab GitHub variant handles URL duplicates, pre-existing values, and domains that return no contact details:
+    </p>
+
+    <h3>Input Rows (<code>Companies</code> Tab Before Run)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>row_number</th>
+            <th>domain</th>
+            <th>organization_name</th>
+            <th>primary_email</th>
+            <th>primary_phone</th>
+            <th>notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>2</td><td><code>apify.com</code></td><td></td><td></td><td></td><td>Row 2 original</td></tr>
+          <tr><td>3</td><td><code>HTTPS://WWW.APIFY.COM/contact?utm_source=test</code></td><td></td><td></td><td></td><td>URL duplicate</td></tr>
+          <tr><td>4</td><td><code>plausible.io</code></td><td>Custom Plausible Name</td><td></td><td></td><td>Keep org name</td></tr>
+          <tr><td>5</td><td><code>no-result.example</code></td><td>Keep My Org</td><td></td><td></td><td>Synthetic empty site</td></tr>
+          <tr><td>6</td><td><code>hetzner.com</code></td><td></td><td></td><td></td><td>EU company</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Output Rows (<code>Companies</code> Tab After Run)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>row_number</th>
+            <th>domain</th>
+            <th>organization_name</th>
+            <th>primary_email</th>
+            <th>primary_phone</th>
+            <th>mx_exists</th>
+            <th>source_url</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>2</td><td><code>apify.com</code></td><td>Apify</td><td><code>support@apify.com</code></td><td></td><td><code>true</code></td><td><code>https://apify.com/contact</code></td></tr>
+          <tr><td>3</td><td><code>HTTPS://WWW.APIFY.COM/contact?utm_source=test</code></td><td>Apify</td><td><code>support@apify.com</code></td><td></td><td><code>true</code></td><td><code>https://apify.com/contact</code></td></tr>
+          <tr><td>4</td><td><code>plausible.io</code></td><td>Custom Plausible Name</td><td><code>hello@plausible.io</code></td><td></td><td><code>true</code></td><td><code>https://plausible.io/contact</code></td></tr>
+          <tr><td>5</td><td><code>no-result.example</code></td><td>Keep My Org</td><td></td><td></td><td></td><td></td></tr>
+          <tr><td>6</td><td><code>hetzner.com</code></td><td>Hetzner</td><td><code>info@hetzner.com</code></td><td><code>+4998315050</code></td><td><code>true</code></td><td><code>https://www.hetzner.com/</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Notice three critical safeguards verified in synthetic testing: (1) Rows 2 and 3 are deduplicated into a single Apify lookup and both rows are updated in place without changing Row 3's original <code>domain</code> text; (2) Row 4 preserves its existing <code>organization_name</code>; (3) Row 5 returns no contact result and its existing cells remain untouched. Re-running the workflow skips already-enriched rows and appends <strong>zero</strong> duplicate rows.
+    </p>
+
+    <h2>Step-by-Step Setup (4 Steps)</h2>
+    <ol>
+      <li><strong>Prepare your Google Sheet:</strong>
+        <ul>
+          <li>For the <strong>official n8n library template</strong>, create two tabs: <code>Input Websites</code> and <code>Contact Extraction Report</code>.</li>
+          <li>For the <strong>single-tab GitHub variant</strong>, create a <code>Companies</code> tab with Row 1 headers: <code>domain</code>, <code>organization_name</code>, <code>primary_email</code>, <code>all_emails</code>, <code>primary_phone</code>, <code>postal_address</code>, <code>linkedin_url</code>, <code>mx_exists</code>, <code>mail_provider</code>, <code>source_url</code>, <code>extracted_at</code>.</li>
+        </ul>
+      </li>
+      <li><strong>Open or import the template in n8n:</strong> Use <a href="https://n8n.io/workflows/24767-extract-business-contact-details-from-website-lists-with-apify-and-google-sheets/?utm_source=github_pages&amp;utm_medium=organic_docs&amp;utm_campaign=apb_inb_001&amp;utm_content=sheets_step2_n8n" rel="noopener">n8n Workflow #24767</a> or import <code>workflow.json</code> from the <a href="https://github.com/msmyh340-lgtm/n8n-b2b-contact-enrichment" rel="noopener">GitHub repo</a>.</li>
+      <li><strong>Connect Google Sheets &amp; Apify credentials:</strong> Select your Google Sheets OAuth2 credential, paste your Spreadsheet ID, and add your Apify API token (<code>HTTP Header Auth</code> in the official n8n template, or the <code>token</code> parameter in the GitHub variant).</li>
+      <li><strong>Run manually or on a schedule:</strong> Click <strong>Execute Workflow</strong> on a small 4–10 domain test first, then enable the optional Schedule Trigger for ongoing list enrichment.</li>
+    </ol>
+
+    <h2>Cost &amp; Actual Limitations</h2>
+    <ul>
+      <li><strong>Free template, pay-as-you-go Apify pricing:</strong> The n8n template is free. Running the Actor uses your own Apify account at <code>$0.005</code> per Actor run start (1024 MB) + <code>$0.0035</code> per qualifying business record.</li>
+      <li><strong>Batch cost formula:</strong> With 100 unique unenriched domains per batch, <code>Total = ceil(U / 100) * $0.005 + Q * $0.0035</code>. For example, 100 unique domains yielding 75 qualifying records cost <code>$0.2675</code>; 1,000 unique domains (10 runs) yielding 740 qualifying records cost <code>$2.64</code>. Failed, blocked, or empty domains cost <code>$0.00</code> in result charges.</li>
+      <li><strong>Organizational emails only:</strong> Extracts publicly published role-based emails (<code>info@</code>, <code>sales@</code>, <code>support@</code>, etc.). Personal individual emails (<code>john.doe@</code>) are intentionally excluded.</li>
+      <li><strong>DNS MX check only (no SMTP verification):</strong> <code>mx_exists</code> confirms whether the domain publishes DNS MX records. It does not perform SMTP mailbox deliverability checks.</li>
+      <li><strong>Static HTTP extraction:</strong> Client-side JS-only websites or sites blocking automated bots in <code>robots.txt</code> may return no contacts (and are not billed for result events).</li>
+    </ul>
+
+    <div class="cta-box">
+      <h2>Try It on Your Own Google Sheet</h2>
+      <p>Test with 4–10 company domains first to inspect the exact columns and <code>source_url</code> provenance before running a full list.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://apify.com/mod_anaconda/business-website-contact-extractor?utm_source=github_pages&amp;utm_medium=organic_docs&amp;utm_campaign=apb_inb_001&amp;utm_content=sheets_cta_actor" rel="noopener">Open Business Website Contact Extractor on Apify</a>
+        <a class="btn btn-secondary" href="https://n8n.io/workflows/24767-extract-business-contact-details-from-website-lists-with-apify-and-google-sheets/?utm_source=github_pages&amp;utm_medium=organic_docs&amp;utm_campaign=apb_inb_001&amp;utm_content=sheets_cta_n8n" rel="noopener">Use Official Template on n8n</a>
+      </div>
+    </div>
+
+    <h2>Related Guides</h2>
+    <ul>
+      <li><a href="../how-to-enrich-google-maps-leads-with-business-contact-data/">How to Enrich Google Maps Leads with Business Contact Data</a></li>
+      <li><a href="../bulk-website-contact-extraction-with-n8n-and-apify/">Bulk Website Contact Extraction with n8n and Apify</a></li>
+      <li><a href="../">Back to Overview &amp; Template Variant Comparison</a></li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>MIT-licensed guide by <strong>mod_anaconda</strong>.</span>
+      <span><a href="../">Overview</a> &middot; <a href="https://github.com/msmyh340-lgtm/n8n-b2b-contact-enrichment" rel="noopener">GitHub Repo</a></span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>B2B Website Contact Enrichment Guides for Google Sheets, n8n &amp; Apify</title>
+  <meta name="description" content="Practical technical guides and free n8n templates for extracting publicly published business emails, phones, postal addresses, and LinkedIn URLs from company websites with Apify.">
+  <link rel="canonical" href="https://msmyh340-lgtm.github.io/n8n-b2b-contact-enrichment/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="B2B Website Contact Enrichment Guides for Google Sheets, n8n &amp; Apify">
+  <meta property="og:description" content="Extract publicly published organizational emails, phones, addresses, and source URLs from company websites using Apify and free n8n templates.">
+  <meta property="og:url" content="https://msmyh340-lgtm.github.io/n8n-b2b-contact-enrichment/">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "B2B Website Contact Enrichment Docs",
+    "url": "https://msmyh340-lgtm.github.io/n8n-b2b-contact-enrichment/",
+    "description": "Technical guides and free n8n templates for extracting publicly published business contact details from company websites using Apify.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "mod_anaconda"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./">B2B Contact Enrichment Docs</a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./" aria-current="page">Overview</a>
+        <a href="./how-to-find-missing-business-emails-in-google-sheets/">Google Sheets Emails</a>
+        <a href="./how-to-enrich-google-maps-leads-with-business-contact-data/">Google Maps Leads</a>
+        <a href="./bulk-website-contact-extraction-with-n8n-and-apify/">Bulk n8n + Apify</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>B2B Website Contact Enrichment with n8n, Google Sheets &amp; Apify</h1>
+    <p class="lead">
+      Extract <strong>publicly published business contact details</strong> (role-based emails, business phone numbers, physical postal addresses, official social profiles, and DNS MX status) from company websites with exact <code>sourceUrl</code> provenance — one deduplicated record per qualifying domain.
+    </p>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://apify.com/mod_anaconda/business-website-contact-extractor?utm_source=github_pages&amp;utm_medium=organic_docs&amp;utm_campaign=apb_inb_001&amp;utm_content=home_hero_actor" rel="noopener">Try the Apify Actor</a>
+      <a class="btn btn-secondary" href="https://n8n.io/workflows/24767-extract-business-contact-details-from-website-lists-with-apify-and-google-sheets/?utm_source=github_pages&amp;utm_medium=organic_docs&amp;utm_campaign=apb_inb_001&amp;utm_content=home_hero_n8n" rel="noopener">Use Official Template on n8n</a>
+      <a class="btn btn-secondary" href="https://github.com/msmyh340-lgtm/n8n-b2b-contact-enrichment" rel="noopener">View GitHub Repository</a>
+    </div>
+
+    <div class="callout">
+      <strong>Template vs. Actor Pricing:</strong> Both n8n workflow variants are <strong>free</strong> (MIT licensed). Running the Apify Actor uses your own Apify account at its published Pay-Per-Event pricing: <code>$0.005</code> per Actor run start (at 1024 MB) + <code>$0.0035</code> per qualifying domain record. Failed, blocked, <code>robots.txt</code>-denied, duplicate, or empty domains incur <strong>$0.00</strong> in result charges.
+    </div>
+
+    <h2>Implementation Guides</h2>
+    <div class="card-grid">
+      <article class="card">
+        <div>
+          <h3><a href="./how-to-find-missing-business-emails-in-google-sheets/">How to Find Missing Business Emails in Google Sheets</a></h3>
+          <p>Fill missing role-based business emails, phones, and addresses directly inside an existing Google Sheet without creating duplicate rows or erasing existing cells.</p>
+        </div>
+        <a href="./how-to-find-missing-business-emails-in-google-sheets/">Read the Google Sheets guide &rarr;</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <h3><a href="./how-to-enrich-google-maps-leads-with-business-contact-data/">How to Enrich Google Maps Leads with Business Contact Data</a></h3>
+          <p>Turn Google Maps business lists (which include websites and phones but rarely emails or LinkedIn links) into complete organizational contact records with source URLs.</p>
+        </div>
+        <a href="./how-to-enrich-google-maps-leads-with-business-contact-data/">Read the Google Maps enrichment guide &rarr;</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <h3><a href="./bulk-website-contact-extraction-with-n8n-and-apify/">Bulk Website Contact Extraction with n8n and Apify</a></h3>
+          <p>Production architecture for enriching 100 to 1,000+ company websites: 100-domain sync batching, exact Actor run count math, spend caps, and API integration.</p>
+        </div>
+        <a href="./bulk-website-contact-extraction-with-n8n-and-apify/">Read the bulk architecture guide &rarr;</a>
+      </article>
+    </div>
+
+    <h2>Two n8n Template Variants: Official n8n Library vs. GitHub Repository</h2>
+    <p>Choose the variant that matches how your Google Sheet is structured so you do not mix up tab names or authentication settings during setup:</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Attribute</th>
+            <th>Official n8n Library Template</th>
+            <th>GitHub Repository Variant (<code>workflow.json</code>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Source Link</strong></td>
+            <td><a href="https://n8n.io/workflows/24767-extract-business-contact-details-from-website-lists-with-apify-and-google-sheets/?utm_source=github_pages&amp;utm_medium=organic_docs&amp;utm_campaign=apb_inb_001&amp;utm_content=home_table_n8n" rel="noopener">n8n.io Workflow #24767</a></td>
+            <td><a href="https://github.com/msmyh340-lgtm/n8n-b2b-contact-enrichment/blob/main/workflow.json" rel="noopener">GitHub <code>workflow.json</code></a></td>
+          </tr>
+          <tr>
+            <td><strong>Google Sheets Layout</strong></td>
+            <td><strong>Two tabs:</strong> <code>Input Websites</code> (source list) and <code>Contact Extraction Report</code> (output sheet)</td>
+            <td><strong>Single tab:</strong> <code>Companies</code> updated in place by <code>row_number</code></td>
+          </tr>
+          <tr>
+            <td><strong>Apify Authentication</strong></td>
+            <td><code>HTTP Header Auth</code> (<code>Authorization: Bearer &lt;token&gt;</code>)</td>
+            <td>Query parameter <code>token=YOUR_APIFY_TOKEN</code> (easily switchable to Header Auth)</td>
+          </tr>
+          <tr>
+            <td><strong>Spend Cap Parameter</strong></td>
+            <td>Includes explicit <code>maxTotalChargeUsd</code> cap parameter</td>
+            <td>Bounded via <code>BATCH_SIZE = 100</code> and <code>maxDomains: 100</code> per sync request</td>
+          </tr>
+          <tr>
+            <td><strong>Best Use Case</strong></td>
+            <td>Clean separation between raw input URLs and generated report rows</td>
+            <td>Enriching an existing CRM/lead sheet in place without appending duplicates or overwriting existing cells</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Actual Scope &amp; Limitations</h2>
+    <ul>
+      <li><strong>Organizational Contacts Only:</strong> Extracts publicly published role-based emails (<code>info@</code>, <code>contact@</code>, <code>sales@</code>, <code>support@</code>, <code>impressum@</code>, etc.), business phones, physical addresses, and official company social profiles. Personal individual emails (<code>john.doe@</code>) and personal LinkedIn <code>/in/</code> links are excluded.</li>
+      <li><strong>Static HTTP + Schema.org JSON-LD:</strong> Fast, low-memory static HTTP extraction (measured live on Apify Cloud: 4 domains in 3.9s at 113 MB peak RAM; stress-tested flat-memory on 650–750 domain batches). Client-side JavaScript-only SPAs or WAF-blocked portals may return no contacts and incur $0 in result charges.</li>
+      <li><strong>DNS MX Check Only (Not SMTP Verification):</strong> <code>dnsInfo.mxExists</code> checks DNS MX records only (<code>mailboxDeliverabilityChecked</code> is always <code>false</code>). It does not probe SMTP mailboxes or guarantee email deliverability.</li>
+      <li><strong><code>robots.txt</code> Compliance:</strong> Respects <code>robots.txt</code> on every domain and skips disallowed hosts with $0 in result charges.</li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>MIT-licensed documentation &amp; n8n template by <strong>mod_anaconda</strong>.</span>
+      <span>
+        <a href="https://apify.com/mod_anaconda/business-website-contact-extractor?utm_source=github_pages&amp;utm_medium=organic_docs&amp;utm_campaign=apb_inb_001&amp;utm_content=footer_actor" rel="noopener">Apify Actor</a> &middot;
+        <a href="https://n8n.io/workflows/24767-extract-business-contact-details-from-website-lists-with-apify-and-google-sheets/?utm_source=github_pages&amp;utm_medium=organic_docs&amp;utm_campaign=apb_inb_001&amp;utm_content=footer_n8n" rel="noopener">Official n8n Template</a> &middot;
+        <a href="https://github.com/msmyh340-lgtm/n8n-b2b-contact-enrichment" rel="noopener">GitHub Repo</a>
+      </span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://msmyh340-lgtm.github.io/n8n-b2b-contact-enrichment/sitemap.xml

@@ -88,4 +88,6 @@ Add company domains under `domain` (e.g., `apify.com`, `hetzner.com`, `plausible
 ## License & Links
 
 - Template License: [MIT](./LICENSE)
+- Guides & Technical Docs: https://msmyh340-lgtm.github.io/n8n-b2b-contact-enrichment/
+- Official n8n Template: https://n8n.io/workflows/24767-extract-business-contact-details-from-website-lists-with-apify-and-google-sheets/
 - Apify Actor: https://apify.com/mod_anaconda/business-website-contact-extractor
